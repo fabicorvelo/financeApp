@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Meu Financeiro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+      background: linear-gradient(180deg, #fdf2f8, #f8fafc);
+      display: flex;
+      justify-content: center;
+      padding: 20px 10px;
+    }
+
+    .app {
+      background: #ffffff;
+      width: 390px;
+      padding: 22px;
+      border-radius: 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      margin-bottom: 10px;
+      color: #be185d;
+    }
+
+    .total-geral {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #065f46;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: #fdf2f8;
+      padding: 14px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #9d174d;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      border: 1px solid #fbcfe8;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #db2777, #be185d);
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .divida {
+      border-radius: 18px;
+      padding: 14px;
+      margin-top: 14px;
+      background: #ffffff;
+      border: 1px solid #fce7f3;
+    }
+
+    .valores {
+      font-size: 13px;
+      margin: 6px 0 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .percent {
+      text-align: right;
+      font-size: 12px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .excluir {
+      background: #fee2e2;
+      color: #b91c1c;
+      margin-top: 10px;
+    }
+
+    .empty {
+      text-align: center;
+      font-size: 13px;
+      color: #9ca3af;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1><i class="fa-solid fa-wallet"></i> Meu Financeiro</h1>
+    <div class="total-geral" id="totalGeral"></div>
+
+    <div class="card">
+      <label>Nome da dívida</label>
+      <input type="text" id="nome" placeholder="Ex: Cartão Nubank" />
+
+      <label>Valor total</label>
+      <input type="number" id="total" placeholder="Ex: 1200" />
+
+      <button onclick="adicionarDivida()">
+        <i class="fa-solid fa-plus"></i> Adicionar dívida
+      </button>
+    </div>
+
+    <div class="card">
+      <label>Escolha a dívida</label>
+      <select id="listaDividas"></select>
+
+      <label>Valor do pagamento</label>
+      <input type="number" id="pagamento" placeholder="Ex: 200" />
+
+      <button onclick="pagar()">
+        <i class="fa-solid fa-money-bill-wave"></i> Registrar pagamento
+      </button>
+    </div>
+
+    <div id="dividas"></div>
+  </div>
+
+  <script>
+    let dividas = JSON.parse(localStorage.getItem('dividas')) || [];
+
+    function salvar() {
+      localStorage.setItem('dividas', JSON.stringify(dividas));
+    }
+
+    function adicionarDivida() {
+      const nome = document.getElementById('nome').value.trim();
+      const total = parseFloat(document.getElementById('total').value);
+
+      if (!nome || !total || total <= 0) return;
+
+      dividas.push({ nome, total, pago: 0 });
+      salvar();
+      atualizarLista();
+      renderizar();
+
+      document.getElementById('nome').value = '';
+      document.getElementById('total').value = '';
+    }
+
+    function atualizarLista() {
+      const select = document.getElementById('listaDividas');
+      select.innerHTML = '';
+
+      dividas.forEach((d, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.text = d.nome;
+        select.add(opt);
+      });
+    }
+
+    function pagar() {
+      const index = document.getElementById('listaDividas').value;
+      const valor = parseFloat(document.getElementById('pagamento').value);
+
+      if (isNaN(valor) || valor <= 0) return;
+
+      dividas[index].pago += valor;
+      if (dividas[index].pago > dividas[index].total) {
+        dividas[index].pago = dividas[index].total;
+      }
+
+      salvar();
+      document.getElementById('pagamento').value = '';
+      renderizar();
+    }
+
+    function excluirDivida(index) {
+      if (!confirm('Deseja excluir esta dívida?')) return;
+      dividas.splice(index, 1);
+      salvar();
+      atualizarLista();
+      renderizar();
+    }
+
+    function corProgresso(p) {
+      if (p < 40) return 'linear-gradient(90deg, #dc2626, #f87171)';
+      if (p < 80) return 'linear-gradient(90deg, #f59e0b, #fde047)';
+      return 'linear-gradient(90deg, #16a34a, #4ade80)';
+    }
+
+    function renderizar() {
+      const container = document.getElementById('dividas');
+      container.innerHTML = '';
+
+      let totalGeral = 0;
+      let pagoGeral = 0;
+
+      if (dividas.length === 0) {
+        container.innerHTML = '<div class="empty">Nenhuma dívida cadastrada 💖</div>';
+        document.getElementById('totalGeral').innerText = '';
+        return;
+      }
+
+      dividas.forEach((d, i) => {
+        totalGeral += d.total;
+        pagoGeral += d.pago;
+
+        const porcentagem = (d.pago / d.total) * 100;
+
+        const div = document.createElement('div');
+        div.className = 'divida';
+
+        div.innerHTML = `
+          <strong><i class="fa-solid fa-file-invoice-dollar"></i> ${d.nome}</strong>
+          <div class="valores">
+            <span>Total: R$ ${d.total.toFixed(2)}</span>
+            <span>Pago: R$ ${d.pago.toFixed(2)}</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar" style="width:${porcentagem}%; background:${corProgresso(porcentagem)}"></div>
+          </div>
+          <div class="percent">${porcentagem.toFixed(1)}% quitado</div>
+          <button class="excluir" onclick="excluirDivida(${i})">
+            <i class="fa-solid fa-trash"></i> Excluir dívida
+          </button>
+        `;
+
+        container.appendChild(div);
+      });
+
+      document.getElementById('totalGeral').innerText = `Total geral: R$ ${totalGeral.toFixed(2)} | Pago: R$ ${pagoGeral.toFixed(2)}`;
+    }
+
+    atualizarLista();
+    renderizar();
+  </script>
+</body>
+</html>
